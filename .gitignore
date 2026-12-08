@@ -1,0 +1,8 @@
+# Datos del curso (no se suben al repo, ~100 MB)
+data/
+# Entorno virtual y cachés de Python
+venv/
+__pycache__/
+*.pyc
+# Archivos generados localmente
+*.muse-github-snapshot-sync.json

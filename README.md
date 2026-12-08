@@ -1,0 +1,97 @@
+# Doble optimización bioinspirada de RNA para predicción de parámetros
+
+Predicción de la concentración de nitrógeno total (**N_TOT**, mg/L) en agua
+con datos de RENAMECA, usando una red neuronal cuya **arquitectura** y
+**entrenamiento** se determinan con algoritmos bioinspirados anidados
+(sin descenso del gradiente en ningún punto del modelo propuesto).
+
+## Dataset (no incluido en el repositorio)
+
+Los datos de RENAMECA **no están en el repo** (son datos del curso y pesan
+~100 MB). Al clonar, hay que agregarlos a mano:
+
+1. Consigue el archivo `exceles.zip` del curso (lo proporcionó el profesor).
+2. Descomprímelo dentro de la carpeta `data/` del proyecto, de modo que
+   queden estos dos archivos:
+   - `data/resultados_limpio.csv` (129,235 mediciones de calidad del agua)
+   - `data/sitios.csv` (catálogo de sitios de monitoreo)
+3. Crea el entorno e instala dependencias:
+   ```bash
+   python3 -m venv venv
+   ./venv/bin/pip install pandas numpy scikit-learn matplotlib
+   ```
+4. Corre el pipeline: `./venv/bin/python main.py`
+
+La carpeta `data/` está en `.gitignore`: nunca se sube a GitHub, así que
+cada persona que clone el repo debe poner sus propios archivos ahí.
+
+## Cómo ejecutar
+
+```bash
+# Entorno (ya creado en venv/)
+./venv/bin/python main.py                 # corrida completa (GA + PSO)
+./venv/bin/python main.py --rapido        # prueba de humo (presupuestos mínimos)
+./venv/bin/python main.py --ciclo1 gwo --ciclo2 woa   # cambiar algoritmos
+./venv/bin/python main.py --sin-comparacion            # saltar la comparativa
+```
+
+Algoritmos disponibles en **ambos** ciclos: `pso` (partículas), `aco`
+(hormigas, ACOR), `gwo` (lobos grises), `woa` (ballenas), `eho`
+(elefantes), `ga` (genético), `cga` (genético compacto).
+
+Resultados en `results/`: `metrics.json`, `arquitectura_final.json`,
+`seleccion_variables.json`, `convergencia_ciclo1.png`,
+`convergencia_ciclo2.png`, `comparacion_ciclo2.png`,
+`real_vs_predicho.png`, `real_vs_predicho_baseline.png`.
+
+## Archivos
+
+| Archivo | Papel |
+|---|---|
+| `main.py` | Único punto de entrada: orquesta todo el flujo |
+| `data_prep.py` | Carga, selección de entradas, imputación, escalado y split |
+| `mlp.py` | Red neuronal en numpy (solo forward, sin gradientes) |
+| `optimizers.py` | Los 7 algoritmos bioinspirados, una sola interfaz |
+| `pipeline.py` | Ciclo 1 anidado con ciclo 2 + comparativa de algoritmos |
+| `baseline.py` | Red convencional (sklearn MLP + Adam) |
+| `evaluate.py` | Métricas, figuras y guardado de resultados |
+
+## El método en 5 ideas (para la defensa)
+
+1. **Problema**: predecir N_TOT a partir de parámetros fisicoquímicos
+   del agua (SDT, COT, DBO, DQO, oxígeno disuelto, pH, conductividad).
+   No se usa ninguna columna `N_*` como entrada: el N_TOT se deriva de
+   las especies de nitrógeno, sería fuga de información.
+2. **Objetivo en escala log**: N_TOT es muy sesgado (mediana 1.37,
+   p99 64.5, máx 1937). Se modela `log1p(N_TOT)` y las métricas se
+   reportan en la escala original (invirtiendo con `expm1`) y en log.
+   En escala original el RMSE lo dominan <0.5% de valores extremos.
+3. **Ciclo 1 — arquitectura**: un algoritmo bioinspirado busca nº de
+   capas (1-3), neuronas por capa (4-64), activación, dropout,
+   normalización, L1/L2, sesgos y activación de salida. Cada candidato
+   se codifica como 11 genes en [0,1] que se decodifican a una red válida.
+4. **Ciclo 2 — pesos**: para cada arquitectura propuesta, otro algoritmo
+   bioinspirado busca directamente los pesos y sesgos (sin Adam/SGD).
+   La aptitud del ciclo 1 es el RMSE en **validación** de la red ya
+   entrenada; el ciclo 2 entrena con un subconjunto fijo del train
+   (5,000 filas) para que el cómputo sea viable.
+5. **Comparación justa**: la red convencional (arquitectura manual +
+   Adam) se evalúa con las mismas particiones 70/15/15, y los 7
+   algoritmos se comparan entrenando la misma arquitectura de
+   referencia [16, 8].
+
+## Decisiones clave y limitaciones (análisis crítico)
+
+- **Los metaheurísticos son mucho menos eficientes que el gradiente**
+  para entrenar pesos: con 2,000 evaluaciones en ~200-400 dimensiones
+  no convergen tanto como Adam. Es un resultado real del experimento,
+  no un error: el valor del esquema está en la búsqueda automática de
+  la arquitectura (ciclo 1) y en no depender del gradiente.
+- **El ciclo 1 favorece redes pequeñas**: con presupuesto fijo de
+  ciclo 2, las arquitecturas grandes (muchos parámetros) no se llegan
+  a entrenar bien y pierden; la parsimonia emerge de la propia aptitud.
+- **Partición aleatoria 70/15/15** con semilla fija; imputación por
+  mediana y escalado ajustados solo en train (sin fuga).
+- **cGA**: el genético compacto clásico es binario; aquí se usa su
+  extensión continua (rCGA): una gaussiana por dimensión (media y
+  desviación) en lugar de una población.
