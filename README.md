@@ -78,8 +78,9 @@ Resultados en `results/`: `metrics.json`, `arquitectura_final.json`,
 5. **Comparación entre los 7 algoritmos**: los 7 algoritmos
    bioinspirados se comparan entrenando la misma arquitectura de
    referencia [16, 8] con las mismas particiones 70/15/15, el mismo
-   presupuesto y la misma semilla. No hay red de referencia
-   convencional: la comparación es solo entre algoritmos bioinspirados.
+   presupuesto y la misma semilla. Además, los resultados se comparan
+   con una red convencional de referencia (MLP (32, 16) entrenada con
+   Adam), con las mismas particiones y condiciones de evaluación.
 
 ## Resultados (corrida con semilla 42)
 
@@ -87,6 +88,8 @@ Resultados en `results/`: `metrics.json`, `arquitectura_final.json`,
   sí, L1 0, L2 0.01, sesgos sí, salida lineal — **833 parámetros**.
 - **Test:** MAE 4.04, RMSE 16.19, R² 0.229 en escala original;
   **R² log 0.451** (0.448 en validación).
+- **Baseline convencional (Adam, MLP (32, 16)):** test MAE 3.56,
+  RMSE 18.68, R² -0.026 en escala original; **R² log 0.586**.
 - **Comparativa ciclo 2** (misma arquitectura [16, 8], 2,000 evals,
   RMSE val log): ACO 0.787 < WOA 0.807 < GWO 0.846 < cGA 0.890 <
   GA 0.934 < PSO 1.054 < EHO 1.190.

@@ -1,9 +1,9 @@
 """Punto único de entrada del proyecto.
 
 Flujo completo: carga y preparación de datos -> ciclo 1 (arquitectura)
-anidado con ciclo 2 (pesos) -> evaluación del mejor modelo ->
-comparativa de los 7 algoritmos bioinspirados en el ciclo 2 ->
-gráficas y resultados en results/.
+anidado con ciclo 2 (pesos) -> evaluación del mejor modelo -> red
+convencional de referencia (Adam) -> comparativa de los 7 algoritmos
+bioinspirados en el ciclo 2 -> gráficas y resultados en results/.
 
 Uso:
     python main.py [--ciclo1 ga] [--ciclo2 pso] [--semilla 42] [--rapido]
@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from baseline import entrenar_baseline
 from data_prep import preparar
 from evaluate import (curva_convergencia, curvas_comparacion, guardar_json,
                       metricas, metricas_log, real_vs_predicho, rmse_log)
@@ -95,7 +96,19 @@ def main():
     _log(f"Métricas test (escala original): MAE={m_test['MAE']:.3f} "
          f"RMSE={m_test['RMSE']:.3f} R²={m_test['R2']:.3f}")
 
-    # 4. Comparativa de los 7 algoritmos en el ciclo 2 --------------
+    # 4. Baseline convencional (Adam) --------------------------------
+    _log("Entrenando baseline convencional (sklearn MLP, Adam)...")
+    modelo_base, t_base = entrenar_baseline(datos, args.semilla)
+    pred_base_test = modelo_base.predict(datos["X_test"])
+    pred_base_val = modelo_base.predict(datos["X_val"])
+    m_base_test = {**metricas(datos["y_test_orig"], pred_base_test),
+                   **metricas_log(datos["y_test_log"], pred_base_test)}
+    m_base_val = {**metricas(datos["y_val_orig"], pred_base_val),
+                  **metricas_log(datos["y_val_log"], pred_base_val)}
+    _log(f"Baseline test: MAE={m_base_test['MAE']:.3f} "
+         f"RMSE={m_base_test['RMSE']:.3f} R²={m_base_test['R2']:.3f}")
+
+    # 5. Comparativa de los 7 algoritmos en el ciclo 2 --------------
     comparacion = {}
     if not args.sin_comparacion:
         _log("Comparativa: los 7 algoritmos entrenan la misma arquitectura "
@@ -116,7 +129,7 @@ def main():
                            "(misma arquitectura de referencia)",
                            RESULTADOS / "comparacion_ciclo2.png")
 
-    # 5. Figuras y archivos de resultados ----------------------------
+    # 6. Figuras y archivos de resultados ----------------------------
     curva_convergencia(res_c1["hist_ciclo1"],
                        f"Ciclo 1 ({NOMBRES[args.ciclo1]}): mejor RMSE en "
                        "validación por arquitectura evaluada",
@@ -131,6 +144,10 @@ def main():
                      red.forward(datos["X_test"], vector),
                      "Mejor modelo bioinspirado: N_TOT real vs predicho (test)",
                      RESULTADOS / "real_vs_predicho.png")
+    real_vs_predicho(datos["y_test_orig"], modelo_base.predict(datos["X_test"]),
+                     "Baseline (Adam): N_TOT real vs predicho (test)",
+                     RESULTADOS / "real_vs_predicho_baseline.png")
+
     guardar_json({"entradas": datos["entradas"],
                   "info_seleccion": datos["info_seleccion"],
                   "n_total_filas_con_objetivo": datos["n_total"]},
@@ -143,6 +160,8 @@ def main():
             "rmse_train_log": rmse_log(datos["y_train_log"],
                                        red.forward(datos["X_train"], vector)),
         },
+        "baseline_adam": {"val": m_base_val, "test": m_base_test,
+                          "tiempo_s": round(t_base, 1)},
         "comparacion_ciclo2_arquitectura_referencia": comparacion,
         "computo": {
             "ciclo1_algoritmo": args.ciclo1, "ciclo2_algoritmo": args.ciclo2,

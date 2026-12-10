@@ -1,7 +1,7 @@
 """Red neuronal artificial implementada en numpy (sin descenso del
 gradiente): solo pasada hacia adelante (forward). El entrenamiento lo
 hacen los algoritmos bioinspirados del ciclo 2, que buscan directamente
-los valores de los pesos; aquí no hay ningún cálculo de gradientes.
+los valores de los pesos; aquí no hay Adam, SGD ni RMSprop.
 """
 import numpy as np
 
