@@ -42,7 +42,7 @@ Algoritmos disponibles en **ambos** ciclos: `pso` (partículas), `aco`
 Resultados en `results/`: `metrics.json`, `arquitectura_final.json`,
 `seleccion_variables.json`, `convergencia_ciclo1.png`,
 `convergencia_ciclo2.png`, `comparacion_ciclo2.png`,
-`real_vs_predicho.png`, `real_vs_predicho_baseline.png`.
+`real_vs_predicho.png`.
 
 ## Archivos
 
@@ -53,7 +53,6 @@ Resultados en `results/`: `metrics.json`, `arquitectura_final.json`,
 | `mlp.py` | Red neuronal en numpy (solo forward, sin gradientes) |
 | `optimizers.py` | Los 7 algoritmos bioinspirados, una sola interfaz |
 | `pipeline.py` | Ciclo 1 anidado con ciclo 2 + comparativa de algoritmos |
-| `baseline.py` | Red convencional (sklearn MLP + Adam) |
 | `evaluate.py` | Métricas, figuras y guardado de resultados |
 
 ## El método en 5 ideas (para la defensa)
@@ -71,22 +70,37 @@ Resultados en `results/`: `metrics.json`, `arquitectura_final.json`,
    normalización, L1/L2, sesgos y activación de salida. Cada candidato
    se codifica como 11 genes en [0,1] que se decodifican a una red válida.
 4. **Ciclo 2 — pesos**: para cada arquitectura propuesta, otro algoritmo
-   bioinspirado busca directamente los pesos y sesgos (sin Adam/SGD).
+   bioinspirado busca directamente los pesos y sesgos (sin descenso
+   del gradiente).
    La aptitud del ciclo 1 es el RMSE en **validación** de la red ya
    entrenada; el ciclo 2 entrena con un subconjunto fijo del train
    (5,000 filas) para que el cómputo sea viable.
-5. **Comparación justa**: la red convencional (arquitectura manual +
-   Adam) se evalúa con las mismas particiones 70/15/15, y los 7
-   algoritmos se comparan entrenando la misma arquitectura de
-   referencia [16, 8].
+5. **Comparación entre los 7 algoritmos**: los 7 algoritmos
+   bioinspirados se comparan entrenando la misma arquitectura de
+   referencia [16, 8] con las mismas particiones 70/15/15, el mismo
+   presupuesto y la misma semilla. No hay red de referencia
+   convencional: la comparación es solo entre algoritmos bioinspirados.
+
+## Resultados (corrida con semilla 42)
+
+- **Arquitectura final:** [48, 8], sigmoid, dropout 0.0, normalización
+  sí, L1 0, L2 0.01, sesgos sí, salida lineal — **833 parámetros**.
+- **Test:** MAE 4.04, RMSE 16.19, R² 0.229 en escala original;
+  **R² log 0.451** (0.448 en validación).
+- **Comparativa ciclo 2** (misma arquitectura [16, 8], 2,000 evals,
+  RMSE val log): ACO 0.787 < WOA 0.807 < GWO 0.846 < cGA 0.890 <
+  GA 0.934 < PSO 1.054 < EHO 1.190.
+- **Cómputo:** 608.5 s en total; ciclo 1, 592.9 s; 66,000 evaluaciones
+  de ciclo 2.
 
 ## Decisiones clave y limitaciones (análisis crítico)
 
-- **Los metaheurísticos son mucho menos eficientes que el gradiente**
-  para entrenar pesos: con 2,000 evaluaciones en ~200-400 dimensiones
-  no convergen tanto como Adam. Es un resultado real del experimento,
-  no un error: el valor del esquema está en la búsqueda automática de
-  la arquitectura (ciclo 1) y en no depender del gradiente.
+- **Los metaheurísticos son mucho menos eficientes que el descenso
+  del gradiente** para entrenar pesos: con 2,000 evaluaciones en
+  ~200-400 dimensiones, el entrenamiento no converge del todo. Es un
+  resultado real del experimento, no un error: el valor del esquema
+  está en la búsqueda automática de la arquitectura (ciclo 1) y en
+  demostrar que es posible entrenar una red sin gradiente.
 - **El ciclo 1 favorece redes pequeñas**: con presupuesto fijo de
   ciclo 2, las arquitecturas grandes (muchos parámetros) no se llegan
   a entrenar bien y pierden; la parsimonia emerge de la propia aptitud.

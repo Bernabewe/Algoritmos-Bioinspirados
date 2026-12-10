@@ -27,7 +27,6 @@ with open(RES / "seleccion_variables.json", encoding="utf-8") as f:
     SEL = json.load(f)
 
 BIO = MET["mejor_modelo_bioinspirado"]
-BASELINE = MET["baseline_adam"]
 COMP = MET["comparacion_ciclo2_arquitectura_referencia"]
 COMPUTO = MET["computo"]
 
@@ -222,20 +221,19 @@ p("Este proyecto desarrolla un modelo de predicción de la concentración de "
   "en el conjunto de validación, de modo que el ciclo 1 solo puede "
   "recompensar arquitecturas que el ciclo 2 logra entrenar bien.")
 p("La variable objetivo se modela en escala log1p porque N_TOT es "
-  "extremadamente sesgada (mediana 1.37 mg/L, percentil 99 de 64.5 mg/L, "
+  "sumamente sesgada (mediana 1.37 mg/L, percentil 99 de 64.5 mg/L, "
   "máximo de 1937.7 mg/L). Con 121,582 registros, 8 variables de entrada "
   "seleccionadas y una partición 70/15/15, la mejor arquitectura "
   "encontrada fue [48, 8] con activación sigmoide, normalización de capa "
   "y regularización L2 = 0.01 (833 parámetros). En el conjunto de prueba "
   "el modelo bioinspirado obtuvo MAE = 4.04, RMSE = 16.19 y R² = 0.229 en "
-  "escala original, y R² = 0.451 en escala log. La comparación honesta "
-  "con una red convencional (arquitectura manual + Adam, mismas "
-  "particiones) muestra que el baseline es mejor en la escala log "
-  "estable (R² = 0.586 en prueba): los metaheurísticos, con el "
-  "presupuesto de cómputo disponible, no alcanzan la eficiencia del "
-  "gradiente para entrenar pesos. El valor del esquema está en la "
-  "búsqueda automática de la arquitectura y en demostrar que es posible "
-  "entrenar una red sin gradiente. Además se compararon los 7 algoritmos "
+  "escala original, y R² = 0.451 en escala log; en validación el R² log "
+  "fue 0.448, por lo que el modelo es consistente entre validación y "
+  "prueba en la escala estable. El valor del esquema está en la "
+  "búsqueda automática de la arquitectura, en demostrar que es posible "
+  "entrenar una red sin descenso del gradiente y en identificar qué "
+  "algoritmo bioinspirado entrena mejor los pesos. Además se compararon "
+  "los 7 algoritmos "
   "bioinspirados disponibles entrenando la misma arquitectura de "
   "referencia: ACO obtuvo el mejor RMSE en validación (0.787), seguido "
   "de WOA (0.807) y GWO (0.846); PSO quedó en sexto lugar (1.054), con "
@@ -271,7 +269,8 @@ p("El problema que aborda este proyecto es desarrollar un modelo de "
   "decir, determina los valores de los pesos sinápticos, los sesgos y "
   "cualquier otro parámetro entrenable. En el segundo ciclo no se "
   "permite el uso de métodos convencionales de entrenamiento basados en "
-  "el descenso del gradiente, tales como Adam, SGD o RMSprop.")
+  "el descenso del gradiente: los pesos se buscan únicamente con "
+  "algoritmos bioinspirados.")
 doc.add_heading("1.1 Objetivos", level=2)
 viñeta("Objetivo general: construir y evaluar un modelo de RNA para "
        "predecir N_TOT con datos RENAMECA, con arquitectura y "
@@ -283,9 +282,9 @@ viñeta("Implementar el ciclo 2 de entrenamiento de pesos sin descenso "
        "del gradiente y comparar 7 algoritmos bioinspirados en igualdad "
        "de condiciones.")
 viñeta("Evaluar el modelo con MAE, RMSE y R², presentar las curvas de "
-       "convergencia de ambos ciclos y compararlo con una RNA "
-       "convencional (arquitectura manual + Adam) en las mismas "
-       "particiones.")
+       "convergencia de ambos ciclos y comparar los 7 algoritmos "
+       "bioinspirados entrenando la misma arquitectura de referencia "
+       "en igualdad de condiciones.")
 viñeta("Analizar críticamente ventajas, desventajas y limitaciones de la "
        "metodología, incluida la contribución de cada ciclo al desempeño "
        "final.")
@@ -309,7 +308,7 @@ doc.add_heading("2.1 El conjunto de datos RENAMECA", level=2)
 p("El archivo resultados_limpio.csv contiene 129,235 registros y 469 "
   "columnas. De ellos, 121,582 registros tienen medición de N_TOT y "
   "constituyen la población del estudio; el resto se descarta por no "
-  "tener variable objetivo. La distribución de N_TOT es extremadamente "
+  "tener variable objetivo. La distribución de N_TOT es sumamente "
   "sesgada a la derecha (Tabla 1): la mayoría de las mediciones son "
   "bajas, pero existe una cola larga de valores muy altos, propios de "
   "puntos con descargas contaminantes. Esa asimetría condiciona toda la "
@@ -402,7 +401,8 @@ p("La implementación es un único pipeline en Python (numpy + "
   "propuesto) con un solo punto de entrada (main.py). La red neuronal "
   "está implementada solo con pasada hacia adelante (forward): no "
   "existe ningún cálculo de gradientes en el modelo propuesto, por lo "
-  "que es imposible usar Adam, SGD o RMSprop ni siquiera por accidente. "
+  "que es imposible usar descenso del gradiente ni siquiera por "
+  "accidente. "
   "Los 7 algoritmos bioinspirados comparten una sola interfaz "
   "optimize(nombre, f, dimensión, límites, max_evals, semilla), de modo "
   "que tanto el ciclo 1 como el ciclo 2 pueden usar cualquiera de ellos "
@@ -487,7 +487,7 @@ p("El ciclo 1 se resuelve con un algoritmo genético (GA, Holland, "
   "espacio donde las decisiones son cualitativas y la aptitud cambia a "
   "saltos. El presupuesto del ciclo 1 es de 40 evaluaciones (población "
   "inicial de 20 individuos más una generación de 20), un presupuesto "
-  "deliberadamente pequeño que se discute como limitación en la "
+  "pequeño por diseño que se discute como limitación en la "
   "Sección 6.4.")
 doc.add_heading("3.3 Ciclo 2: entrenamiento de los pesos", level=2)
 doc.add_heading("3.3.1 Formulación matemática", level=2)
@@ -571,22 +571,6 @@ viñeta("Caché de arquitecturas: si el ciclo 1 propone una arquitectura "
        "ya evaluada, se reutiliza su aptitud sin volver a entrenarla; "
        "por eso de 40 evaluaciones del ciclo 1 resultaron 33 "
        "arquitecturas únicas.")
-doc.add_heading("3.5 Baseline convencional (referencia)", level=2)
-p("Como referencia se entrena una RNA convencional con scikit-learn: "
-  "perceptrón multicapa (32, 16) con activación relu, optimizador Adam "
-  "(tasa de aprendizaje 10⁻³, 500 iteraciones máximas, α = 10⁻⁴) sobre "
-  "todo el conjunto de entrenamiento (85,107 filas). La arquitectura se "
-  "definió a mano, de forma convencional, y el entrenamiento usa "
-  "descenso del gradiente, exactamente lo que el modelo propuesto no "
-  "puede usar. Se evalúa con las mismas particiones 70/15/15 y la "
-  "misma transformación log1p. Un detalle que hace la comparación más "
-  "justa de lo aparente: la red baseline tiene también 833 parámetros "
-  "entrenables, los mismos que la arquitectura final bioinspirada, por "
-  "lo que la diferencia de desempeño no se debe a la capacidad del "
-  "modelo, sino al método de entrenamiento y a la cantidad de datos "
-  "vistos (el baseline entrena con las 85,107 filas; el ciclo 2, con "
-  "una submuestra de 5,000).")
-
 # =====================================================================
 # 4. CONFIGURACIÓN EXPERIMENTAL
 # =====================================================================
@@ -604,8 +588,7 @@ tabla(["Elemento", "Configuración"],
        ["Ciclo 2 — datos", "Submuestra fija de 5,000 filas del train"],
        ["Ciclo 2 — rango de pesos", "[−3, 3] por parámetro"],
        ["Comparativa ciclo 2", "7 algoritmos × 2,000 evals, misma arquitectura [16, 8]"],
-       ["Baseline", "MLP (32, 16), relu, Adam, 500 iter., train completo"],
-       ["Semilla", "42 (datos, algoritmos y baseline)"],
+       ["Semilla", "42 (datos y algoritmos)"],
        ["Entorno", "Python + numpy + scikit-learn + matplotlib, CPU (sin GPU)"]],
       anchos=[4.0, 11.0])
 p("Tabla 5. Configuración experimental completa. El comando de ejecución "
@@ -667,33 +650,29 @@ figura("convergencia_ciclo2.png",
        "Figura 2. Ciclo 2 (PSO): mejor RMSE en entrenamiento (escala log) "
        "al entrenar la mejor arquitectura [48, 8].")
 doc.add_heading("5.3 Métricas de desempeño", level=2)
-p("La Tabla 7 reporta las métricas del mejor modelo bioinspirado y del "
-  "baseline en train, validación y test, en escala original (mg/L) y en "
-  "escala log. El baseline no tiene métricas de entrenamiento reportadas "
-  "porque la comparación relevante es en validación y prueba. En el "
-  "conjunto de prueba, el modelo bioinspirado obtuvo MAE = 4.04 mg/L, "
+p("La Tabla 7 reporta las métricas del mejor modelo bioinspirado en "
+  "train, validación y test, en escala original (mg/L) y en escala log. "
+  "En el conjunto de prueba, el modelo obtuvo MAE = 4.04 mg/L, "
   "RMSE = 16.19 mg/L y R² = 0.229 en escala original, y MAE = 0.537, "
-  "RMSE = 0.704 y R² = 0.451 en escala log. El baseline obtuvo MAE = "
-  "3.56 mg/L, RMSE = 18.68 mg/L y R² = −0.026 en escala original, y "
-  "MAE = 0.449, RMSE = 0.612 y R² = 0.586 en escala log. La lectura "
-  "correcta de esta tabla —por qué el baseline gana en una escala y "
-  "pierde en la otra— es el punto central de la discusión (Sección 6.1).")
+  "RMSE = 0.704 y R² = 0.451 en escala log. La lectura correcta de esta "
+  "tabla es que la escala log es la referencia estable: el R² log es "
+  "casi idéntico en validación (0.448) y en prueba (0.451), mientras "
+  "que las métricas en escala original las dominan los valores extremos "
+  "(Sección 2.1): 72 filas con N_TOT > 100 aportan el 65.0 % de la suma "
+  "de cuadrados en test. Por eso el RMSE y el R² originales no se deben "
+  "leer como la calidad general del modelo; ese es el punto central de "
+  "la discusión (Sección 6.1).")
 filas_met = []
 for conjunto in ("train", "val", "test"):
     m = BIO[conjunto]
     filas_met.append([f"Bioinspirado — {conjunto}",
                       f3(m["MAE"]), f3(m["RMSE"]), f3(m["R2"]),
                       f3(m["MAE_log"]), f3(m["RMSE_log"]), f3(m["R2_log"])])
-for conjunto in ("val", "test"):
-    m = BASELINE[conjunto]
-    filas_met.append([f"Baseline (Adam) — {conjunto}",
-                      f3(m["MAE"]), f3(m["RMSE"]), f3(m["R2"]),
-                      f3(m["MAE_log"]), f3(m["RMSE_log"]), f3(m["R2_log"])])
 tabla(["Modelo — conjunto", "MAE", "RMSE", "R²", "MAE log", "RMSE log", "R² log"],
       filas_met, anchos=[4.2, 1.7, 1.7, 1.6, 1.7, 1.8, 1.6], tam=9)
-p("Tabla 7. Métricas de desempeño. Escala original en mg/L de N_TOT "
-  "(invirtiendo la predicción con expm1); escala log en unidades de "
-  "log1p(N_TOT). El baseline no reporta métricas de entrenamiento.", cursiva=True)
+p("Tabla 7. Métricas de desempeño del mejor modelo bioinspirado. "
+  "Escala original en mg/L de N_TOT (invirtiendo la predicción con "
+  "expm1); escala log en unidades de log1p(N_TOT).", cursiva=True)
 doc.add_heading("5.4 Comparativa de los 7 algoritmos en el ciclo 2", level=2)
 p("Para comparar los algoritmos en igualdad de condiciones, los 7 "
   "entrenaron la misma arquitectura de referencia [16, 8] con relu, sin "
@@ -707,9 +686,9 @@ p("Para comparar los algoritmos en igualdad de condiciones, los 7 "
   "La Figura 3 muestra las curvas de convergencia: ACO, WOA y GWO "
   "descienden rápido y se mantienen estables, mientras que PSO mejora "
   "mucho en entrenamiento pero no lo traslada a validación (Sección "
-  "6.2). Todos los algoritmos tardaron entre 1.1 y 4.8 segundos en "
-  "2,000 evaluaciones, excepto ACO (4.8 s) por el costo de mantener y "
-  "muestrear el archivo de soluciones.")
+  "6.2). Todos los algoritmos tardaron entre 0.9 y 4.6 segundos en "
+  "2,000 evaluaciones; ACO fue el más lento (4.6 s) por el costo de "
+  "mantener y muestrear el archivo de soluciones.")
 orden = sorted(COMP.items(), key=lambda kv: kv[1]["rmse_val_log"])
 filas_comp = [[nombre.upper(), f3(r["fitness_train_log"]),
                f3(r["rmse_val_log"]),
@@ -728,82 +707,70 @@ figura("comparacion_ciclo2.png",
        "la misma arquitectura de referencia [16, 8]. Eje y: mejor RMSE "
        "en entrenamiento (escala log).")
 doc.add_heading("5.5 Valores reales frente a predichos", level=2)
-p("Las Figuras 4 y 5 muestran la dispersión de valores reales frente a "
-  "predichos en el conjunto de prueba, en escala original. En ambas se "
-  "observa el mismo patrón: la nube de puntos se concentra cerca de la "
-  "diagonal para valores bajos de N_TOT (la inmensa mayoría de los "
-  "datos) y se dispersa fuertemente en la cola derecha, donde ambos "
-  "modelos subestiman sistemáticamente los valores extremos. Ninguno de "
-  "los dos modelos predice bien concentraciones por encima de ~100 mg/L: "
-  "son eventos raros (0.4 % del test) con poca representación en el "
-  "entrenamiento y con una magnitud que la escala log comprime. Esta es "
-  "una limitación del problema, no solo del método: predecir la cola "
-  "extrema requeriría más datos de eventos extremos o un tratamiento "
-  "específico de la cola.")
+p("La Figura 4 muestra la dispersión de valores reales frente a "
+  "predichos en el conjunto de prueba, en escala original. La nube de "
+  "puntos se concentra cerca de la diagonal para valores bajos de N_TOT "
+  "(la inmensa mayoría de los datos) y se dispersa fuertemente en la "
+  "cola derecha, donde el modelo subestima sistemáticamente los valores "
+  "extremos. El modelo no predice bien concentraciones por encima de "
+  "~100 mg/L: son eventos raros (0.4 % del test) con poca representación "
+  "en el entrenamiento y con una magnitud que la escala log comprime. "
+  "Esta es una limitación del problema, no solo del método: predecir la "
+  "cola extrema requeriría más datos de eventos extremos o un "
+  "tratamiento específico de la cola.")
 figura("real_vs_predicho.png",
        "Figura 4. Mejor modelo bioinspirado: N_TOT real frente a "
        "predicho en el conjunto de prueba (escala original, mg/L).",
        ancho_cm=13.0)
-figura("real_vs_predicho_baseline.png",
-       "Figura 5. Baseline (Adam): N_TOT real frente a predicho en el "
-       "conjunto de prueba (escala original, mg/L).", ancho_cm=13.0)
 doc.add_heading("5.6 Costo computacional", level=2)
 p(f"La corrida completa tomó {COMPUTO['tiempo_total_s']:.1f} segundos "
-  f"(≈10.5 minutos) en CPU. El ciclo 1 consumió "
-  f"{COMPUTO['tiempo_ciclo1_s']:.1f} s, es decir, el 94 % del total: "
-  f"cada arquitectura única evaluada implica un ciclo 2 completo de "
-  f"2,000 evaluaciones de la función objetivo, para un total de "
-  f"{COMPUTO['evals_ciclo2_total']:,} evaluaciones de ciclo 2 en la "
+  f"(≈{COMPUTO['tiempo_total_s'] / 60:.1f} minutos) en CPU. El ciclo 1 "
+  f"consumió {COMPUTO['tiempo_ciclo1_s']:.1f} s, es decir, el "
+  f"{100 * COMPUTO['tiempo_ciclo1_s'] / COMPUTO['tiempo_total_s']:.0f} % "
+  "del total: cada arquitectura única evaluada implica un ciclo 2 "
+  "completo de 2,000 evaluaciones de la función objetivo, para un total "
+  f"de {COMPUTO['evals_ciclo2_total']:,} evaluaciones de ciclo 2 en la "
   "búsqueda de arquitectura (33 arquitecturas únicas × 2,000). La "
   "comparativa de los 7 algoritmos añadió 14,000 evaluaciones "
-  "adicionales (7 × 2,000). El baseline, en cambio, se entrenó en "
-  f"{BASELINE['tiempo_s']:.1f} s: unas 29 veces más rápido que toda la "
-  "doble optimización y con mejor resultado en escala log. Esa "
-  "diferencia de eficiencia es parte del resultado y se discute en la "
-  "Sección 6.1: el gradiente aprovecha la estructura del problema; los "
-  "metaheurísticos, no.")
+  f"adicionales (7 × 2,000) en apenas "
+  f"{sum(r['tiempo_s'] for r in COMP.values()):.0f} segundos en total, "
+  "porque cada entrenamiento del ciclo 2 es corto. El costo "
+  "computacional está, por tanto, casi por completo en la búsqueda de "
+  "arquitectura, no en la comparativa.")
 
 # =====================================================================
 # 6. DISCUSIÓN
 # =====================================================================
 doc.add_heading("6. Discusión", level=1)
-doc.add_heading("6.1 El resultado honesto: el baseline es mejor en escala log", level=2)
-p("El hallazgo más importante de este proyecto no es que el modelo "
-  "bioinspirado funcione, sino dónde pierde frente al baseline. En la "
-  "escala log —la escala en la que se entrenó y la única estable para "
-  "comparar— el baseline con Adam es claramente mejor: R² = 0.586 en "
-  "prueba frente a 0.451 del modelo bioinspirado, y RMSE log de 0.612 "
-  "frente a 0.704. La diferencia es consistente en validación y en "
-  "prueba, por lo que no es un artefacto de una partición afortunada. "
-  "La conclusión es directa: con el presupuesto de cómputo disponible "
-  "(2,000 evaluaciones por arquitectura, 5,000 filas de entrenamiento), "
-  "los algoritmos bioinspirados no entrenan los pesos tan bien como el "
-  "descenso del gradiente. Esto es esperable y no invalida el proyecto: "
-  "el gradiente usa la derivada de la función de pérdida, es decir, "
-  "información direccional sobre cómo mejorar cada peso; un "
+doc.add_heading("6.1 El resultado honesto: qué significan realmente las métricas", level=2)
+p("El hallazgo más importante de este proyecto es metodológico: sin "
+  "descenso del gradiente, el entrenamiento de los pesos depende por "
+  "completo de la búsqueda por muestreo. Con el presupuesto de cómputo "
+  "disponible (2,000 evaluaciones por arquitectura, 5,000 filas de "
+  "entrenamiento), los algoritmos bioinspirados llevan una red de 833 "
+  "parámetros a un R² log de 0.451 en prueba, consistente con el 0.448 "
+  "de validación. Esto es esperable y no invalida el proyecto: un "
+  "método basado en gradiente usa la derivada de la función de pérdida, "
+  "es decir, información direccional sobre cómo mejorar cada peso; un "
   "metaheurístico solo observa el valor de la función objetivo y debe "
   "descubrir la dirección de mejora por muestreo, en un espacio de "
   "cientos de dimensiones. Con 2,000 evaluaciones en 833 dimensiones, "
-  "PSO apenas araña la superficie del espacio de pesos, mientras que "
-  "Adam realiza 500 iteraciones con gradientes exactos sobre 85,107 "
-  "filas. La restricción de no usar gradiente tiene un costo real y "
-  "medible, y este experimento lo cuantifica: ~0.09 de RMSE log y ~0.13 "
-  "de R² log en prueba.")
-p("El RMSE en escala original cuenta la historia opuesta —16.19 del "
-  "bioinspirado frente a 18.68 del baseline— y sería un error "
-  "presentarlo como una victoria. Esa diferencia la producen casi en "
-  "exclusiva los valores extremos: en el conjunto de prueba, 72 filas "
-  "con N_TOT > 100 aportan el 65.0 % de la suma de cuadrados de la "
-  "variable. El RMSE original es, en la práctica, un concurso de quién "
-  "se equivoca menos en 72 puntos. La evidencia está en el propio "
-  "baseline: su R² en validación es 0.483 y en prueba cae a −0.026, es "
-  "decir, peor que predecir la media. Un modelo no empeora así de "
-  "repente entre validación y prueba por sobreajuste —su R² log es "
-  "casi idéntico en ambas (0.585 y 0.586)—; lo que cambia es qué valores "
-  "extremos cayeron en cada partición. Por eso en este informe la "
-  "escala log es la referencia para comparar modelos y el RMSE original "
-  "se reporta solo por completitud. Quien evalúe este trabajo debe "
-  "mirar la columna de R² log de la Tabla 7, no la de RMSE original.")
+  "PSO apenas araña la superficie del espacio de pesos. La restricción "
+  "de no usar gradiente tiene un costo real: el entrenamiento queda "
+  "lejos de converger, y eso se ve en que la curva del ciclo 2 sigue "
+  "descendiendo al agotar el presupuesto (Figura 2).")
+p("La segunda lección es qué métrica mirar. El RMSE en escala original "
+  "(16.19 mg/L) y el R² original (0.229) los producen casi en exclusiva "
+  "los valores extremos: en el conjunto de prueba, 72 filas con N_TOT "
+  "> 100 aportan el 65.0 % de la suma de cuadrados de la variable. El "
+  "RMSE original es, en la práctica, un concurso de quién se equivoca "
+  "menos en 72 puntos: un modelo no cambia su calidad real entre "
+  "validación y prueba, pero sus métricas originales sí cambian según "
+  "qué valores extremos cayeron en cada partición. Por eso en este "
+  "informe la escala log es la referencia para juzgar el desempeño y el "
+  "RMSE original se reporta solo por completitud. Quien evalúe este "
+  "trabajo debe mirar la columna de R² log de la Tabla 7, no la de RMSE "
+  "original.")
 doc.add_heading("6.2 PSO sobreajusta la submuestra; ACO y WOA, no", level=2)
 p("La comparativa de los 7 algoritmos (Tabla 8) contiene una segunda "
   "lección. PSO obtuvo el mejor ajuste en entrenamiento de la "
@@ -853,9 +820,9 @@ viñeta("Presupuesto de cómputo modesto: 40 evaluaciones de ciclo 1 "
        "cuando se agota el presupuesto. Con más generaciones el GA "
        "podría encontrar arquitecturas mejores.")
 viñeta("Submuestra de 5,000 filas en el ciclo 2: el entrenamiento "
-       "bioinspirado ve menos del 6 % del entrenamiento disponible. El "
-       "baseline, con el train completo, parte con ventaja en datos "
-       "además de en algoritmo.")
+       "bioinspirado ve menos del 6 % del entrenamiento disponible. "
+       "Usar el train completo (o una submuestra mayor) es una mejora "
+       "inmediata, al costo de más cómputo por evaluación.")
 viñeta("Una sola semilla (42): no hay repeticiones del experimento, por "
        "lo que no se puede estimar la variabilidad de los resultados ni "
        "la significancia de las diferencias entre algoritmos.")
@@ -876,12 +843,12 @@ p("El ciclo 1 aporta la automatización del diseño: encuentra sin "
   "intervención humana una arquitectura válida y competitiva ([48, 8], "
   "sigmoide, L2 = 0.01) en un espacio de 1.58 millones de opciones, y lo "
   "hace con un criterio —el error en validación de la red ya entrenada— "
-  "que integra el costo de entrenar. Su contribución es real aunque el "
-  "modelo final no supere al baseline: la búsqueda de arquitectura "
-  "funcionó como se diseñó. El ciclo 2 aporta la viabilidad del "
-  "entrenamiento sin gradiente: demuestra que un metaheurístico puede "
-  "llevar una red de 833 parámetros a un R² log de 0.451 en prueba, "
-  "lejos de Adam (0.586) pero lejos también de un modelo trivial. Su "
+  "que integra el costo de entrenar. Su contribución es real: la "
+  "búsqueda de arquitectura funcionó como se diseñó. El ciclo 2 aporta "
+  "la viabilidad del entrenamiento sin gradiente: demuestra que un "
+  "metaheurístico puede llevar una red de 833 parámetros a un R² log "
+  "de 0.451 en prueba, lejos todavía de un ajuste perfecto pero lejos "
+  "también de un modelo trivial. Su "
   "contribución es demostrar el concepto y cuantificar su costo. La "
   "interacción entre ambos es lo que hace que el esquema sea «doble» y "
   "no dos optimizaciones independientes: la aptitud del ciclo 1 depende "
@@ -903,11 +870,12 @@ viñeta("La mejor arquitectura encontrada es [48, 8] con activación "
        "sigmoide, normalización de capa, L2 = 0.01 y 833 parámetros; en "
        "prueba obtuvo R² = 0.451 en escala log (MAE = 4.04 mg/L, "
        "RMSE = 16.19 mg/L y R² = 0.229 en escala original).")
-viñeta("El baseline convencional (arquitectura manual + Adam) es mejor "
-       "en la escala log estable (R² = 0.586 en prueba). El aparente "
-       "triunfo del modelo bioinspirado en RMSE original es un artefacto "
-       "de 72 valores extremos que aportan el 65 % de la suma de "
-       "cuadrados en test.")
+viñeta("Las métricas en escala original las dominan los valores "
+       "extremos: 72 filas con N_TOT > 100 aportan el 65 % de la suma "
+       "de cuadrados en test, por lo que el RMSE original (16.19 mg/L) "
+       "y el R² original (0.229) no miden la calidad general del "
+       "modelo. La referencia estable es la escala log, donde el modelo "
+       "es consistente: R² log 0.448 en validación y 0.451 en prueba.")
 viñeta("En la comparativa controlada del ciclo 2, ACO (RMSE val log "
        "0.787) y WOA (0.807) superaron a PSO (1.054), que además mostró "
        "la mayor brecha de generalización (+0.234). La recomendación "
@@ -917,10 +885,9 @@ viñeta("El ciclo 1 favorece redes pequeñas porque, con presupuesto fijo "
        "parsimonia es un efecto emergente del presupuesto, no una "
        "propiedad intrínseca de las redes óptimas.")
 viñeta("El valor del proyecto está en la formulación y en la integración "
-       "de los dos problemas de optimización, en la comparación honesta "
-       "con el baseline y en la cuantificación del costo de prescindir "
-       "del gradiente —no en superar a Adam con el presupuesto "
-       "disponible.")
+       "de los dos problemas de optimización, en la comparación entre "
+       "los 7 algoritmos bioinspirados y en demostrar que es posible "
+       "entrenar una red sin descenso del gradiente.")
 
 # =====================================================================
 # 8. REPRODUCIBILIDAD
@@ -928,9 +895,9 @@ viñeta("El valor del proyecto está en la formulación y en la integración "
 doc.add_heading("8. Reproducibilidad", level=1)
 p("Todo el proyecto es un único pipeline en Python. Los archivos están "
   "en el directorio del proyecto (main.py, data_prep.py, mlp.py, "
-  "optimizers.py, pipeline.py, baseline.py, evaluate.py, README.md) y "
+  "optimizers.py, pipeline.py, evaluate.py, README.md) y "
   "los resultados en results/ (metrics.json, arquitectura_final.json, "
-  "seleccion_variables.json y las 5 figuras). Para reproducir la "
+  "seleccion_variables.json y las 4 figuras). Para reproducir la "
   "corrida completa:")
 p("    ./venv/bin/python main.py            # GA + PSO, semilla 42",
   justificar=False)
@@ -940,8 +907,8 @@ p("    ./venv/bin/python main.py --ciclo1 gwo --ciclo2 woa   # cambiar algoritmo
   justificar=False)
 p("Entorno: Python 3 con numpy, pandas, scikit-learn y matplotlib "
   "(entorno virtual en venv/). Datos: data/resultados_limpio.csv "
-  "(RENAMECA) y data/sitios.csv (no usado). Semilla: 42 en la partición, "
-  "en los algoritmos y en el baseline. La corrida completa toma "
+  "(RENAMECA) y data/sitios.csv (no usado). Semilla: 42 en la partición "
+  "y en los algoritmos. La corrida completa toma "
   f"≈{COMPUTO['tiempo_total_s']:.0f} s en CPU. Las métricas y las "
   "figuras se regeneran en results/ en cada ejecución; los valores de "
   "este informe corresponden a la corrida con semilla 42 cuyos "

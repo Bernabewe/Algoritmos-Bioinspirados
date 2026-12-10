@@ -37,7 +37,7 @@ pesos que el ciclo 2 logra entrenar con el presupuesto dado."
   combinando exploración y explotación, y es robusto con presupuesto
   fijo. Un GA en continuo desperdicia evaluaciones recombinando
   coordenadas al azar.
-- **Por qué el objetivo está en log1p:** N_TOT es extremadamente
+- **Por qué el objetivo está en log1p:** N_TOT es sumamente
   sesgado (mediana 1.37, p99 64.5, máx 1937.7). En mg/L, 72 filas con
   N_TOT > 100 aportan el 65% de la suma de cuadrados en test: el RMSE
   original lo dominan menos del 0.5% de los datos.
@@ -51,31 +51,32 @@ pesos que el ciclo 2 logra entrenar con el presupuesto dado."
 - **Arquitectura final:** [48, 8], sigmoid, dropout 0.0, normalización
   sí, L1 0, L2 0.01, sesgos sí, salida lineal — **833 parámetros**.
 - **Test (bioinspirado):** MAE 4.04, RMSE 16.19, R² 0.229 en escala
-  original; **R² log 0.451**.
-- **Test (baseline Adam):** MAE 3.56, RMSE 18.68, R² −0.026 en escala
-  original; **R² log 0.586**.
+  original; **R² log 0.451**. En validación, R² log 0.448: el modelo
+  es consistente entre validación y prueba en la escala log.
 - **Comparativa ciclo 2** (misma arquitectura [16, 8], 2,000 evals):
   ACO 0.787 < WOA 0.807 < GWO 0.846 < cGA 0.890 < GA 0.934 < PSO 1.054
   < EHO 1.190 (RMSE val log).
-- **Cómputo:** 631 s total; ciclo 1, 592.7 s; 66,000 evaluaciones de
-  ciclo 2. Baseline: 22.1 s.
+- **Cómputo:** 608.5 s total; ciclo 1, 592.9 s; 66,000 evaluaciones de
+  ciclo 2.
 
-## 5. Cómo explicar el resultado honesto frente al baseline
+## 5. Cómo explicar el resultado con honestidad
 
-**No digas:** "ganamos en RMSE (16.19 vs 18.68)".
-**Di esto:** "En la escala log, que es la estable y en la que se
-entrenó, el baseline es mejor: R² 0.586 contra 0.451. El RMSE original
-nos favorece solo por los valores extremos: 72 filas aportan el 65% de
-la suma de cuadrados, y el propio baseline pasa de R² 0.483 en
-validación a −0.026 en test sin haber cambiado nada — eso prueba que el
-RMSE original es inestable. El gradiente usa la derivada, información
-direccional por peso; un metaheurístico solo observa el valor de la
-función y debe descubrir la dirección por muestreo en 833 dimensiones
-con 2,000 evaluaciones. El costo de prescindir del gradiente es real y
-lo cuantificamos: ~0.09 de RMSE log y ~0.13 de R² log. El valor del
-proyecto está en la búsqueda automática de la arquitectura y en
-demostrar que entrenar sin gradiente es posible, no en superar a
-Adam."
+**No digas:** "el RMSE de 16.19 prueba que el modelo es bueno".
+**Di esto:** "La escala de referencia es la log, que es la estable y
+en la que se entrenó: R² log 0.451 en prueba, casi igual que en
+validación (0.448), así que el modelo es consistente. El RMSE original
+(16.19) y el R² original (0.229) los dominan los valores extremos: 72
+filas con N_TOT > 100 aportan el 65% de la suma de cuadrados en test,
+así que esas cifras no se deben leer como la calidad general del
+modelo. Entrenar sin gradiente tiene un costo real: un metaheurístico
+solo observa el valor de la función y debe descubrir la dirección de
+mejora por muestreo en 833 dimensiones con 2,000 evaluaciones,
+mientras que un método basado en gradiente usa la derivada,
+información direccional por peso. El valor del proyecto está en la
+búsqueda automática de la arquitectura, en demostrar que entrenar sin
+gradiente es posible y en la comparativa entre los 7 algoritmos: ACO
+fue el mejor entrenando pesos (RMSE val log 0.787) y generaliza mejor
+que PSO."
 
 ## 6. Preguntas probables del profesor
 
@@ -101,10 +102,11 @@ Bajo este presupuesto, la sigmoide (acotada) es más estable con pesos
 buscados al azar que relu, que puede saturar o explotar. El ciclo 1
 eligió lo que funcionó, no lo que dice la teoría.
 
-**¿Por qué el R² del baseline es negativo en test?**
-Porque en escala original el R² lo dominan los extremos: el baseline
-es bueno en el grueso de los datos (R² log 0.586, igual en val y test)
-pero falla en las 72 filas extremas del test. No es sobreajuste.
+**¿Por qué el RMSE original y el R² log cuentan historias distintas?**
+Porque en escala original las métricas las dominan los extremos: 72
+filas con N_TOT > 100 aportan el 65% de la suma de cuadrados en test.
+En escala log el modelo es consistente (R² log 0.448 en validación y
+0.451 en prueba), así que la escala log es la referencia para juzgarlo.
 
 **¿Dónde está la fuga de información? ¿Cómo la evitaron?**
 Tres puntos: sin columnas N_* como entrada; imputación/escalado y
