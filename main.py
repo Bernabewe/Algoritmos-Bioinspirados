@@ -9,6 +9,7 @@ Uso:
     python main.py [--ciclo1 ga] [--ciclo2 pso] [--semilla 42] [--rapido]
     python main.py --ciclo1 gwo --ciclo2 woa        # cambiar algoritmos
     python main.py --rapido                         # prueba de humo
+    python main.py --ciclo1 ga --ciclo2 aco --resultados results_v2
 Algoritmos disponibles en ambos ciclos: pso, aco, gwo, woa, eho, ga, cga.
 """
 import argparse
@@ -27,11 +28,14 @@ from optimizers import NOMBRES
 from pipeline import ARQUITECTURA_REFERENCIA, comparar_ciclo2, ejecutar_ciclo1
 
 RUTA_DATOS = Path(__file__).parent / "data" / "resultados_limpio.csv"
-RESULTADOS = Path(__file__).parent / "results"
+RESULTADOS_DEFECTO = Path(__file__).parent / "results"
 
 # Presupuestos de cómputo (evals = evaluaciones de función objetivo).
+# v2: ciclo 1 con 50 arquitecturas (población 20: inicial + 1.5 generaciones
+# aprox.; se bajó de 100 a 50 por el plazo de la defensa del 10 dic 11:00).
+# v1 usaba 40 (inicial + 1 generación).
 PRESUPUESTOS = {
-    "real": {"c1_evals": 40, "c2_evals": 2000, "submuestra": 5000,
+    "real": {"c1_evals": 50, "c2_evals": 2000, "submuestra": 5000,
              "comparacion_evals": 2000},
     "rapido": {"c1_evals": 8, "c2_evals": 120, "submuestra": 1000,
                "comparacion_evals": 150},
@@ -54,8 +58,12 @@ def main():
                         help="presupuestos mínimos (prueba de humo)")
     parser.add_argument("--sin-comparacion", action="store_true",
                         help="saltar la comparativa de los 7 algoritmos")
+    parser.add_argument("--resultados", default=str(RESULTADOS_DEFECTO),
+                        help="directorio donde escribir métricas y figuras "
+                             "(por defecto: results/)")
     args = parser.parse_args()
     pres = PRESUPUESTOS["rapido" if args.rapido else "real"]
+    RESULTADOS = Path(args.resultados)
     RESULTADOS.mkdir(parents=True, exist_ok=True)
     t_total = time.time()
 

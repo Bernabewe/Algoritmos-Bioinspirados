@@ -1,0 +1,63 @@
+{
+  "entradas": [
+    "SDT",
+    "COT",
+    "pH_CAMPO",
+    "CONDUC_CAMPO",
+    "DBO_TOT",
+    "DQO_TOT",
+    "OD_mg/L",
+    "OD_%"
+  ],
+  "info_seleccion": [
+    {
+      "variable": "SDT",
+      "cobertura": 0.9912,
+      "corr_logN": -0.2163,
+      "seleccionada": true
+    },
+    {
+      "variable": "COT",
+      "cobertura": 0.9735,
+      "corr_logN": 0.2998,
+      "seleccionada": true
+    },
+    {
+      "variable": "pH_CAMPO",
+      "cobertura": 0.6597,
+      "corr_logN": -0.0702,
+      "seleccionada": true
+    },
+    {
+      "variable": "CONDUC_CAMPO",
+      "cobertura": 0.6576,
+      "corr_logN": 0.0905,
+      "seleccionada": true
+    },
+    {
+      "variable": "DBO_TOT",
+      "cobertura": 0.6714,
+      "corr_logN": 0.3043,
+      "seleccionada": true
+    },
+    {
+      "variable": "DQO_TOT",
+      "cobertura": 0.6653,
+      "corr_logN": 0.1916,
+      "seleccionada": true
+    },
+    {
+      "variable": "OD_mg/L",
+      "cobertura": 0.5556,
+      "corr_logN": -0.3641,
+      "seleccionada": true
+    },
+    {
+      "variable": "OD_%",
+      "cobertura": 0.5519,
+      "corr_logN": -0.4015,
+      "seleccionada": true
+    }
+  ],
+  "n_total_filas_con_objetivo": 121582
+}

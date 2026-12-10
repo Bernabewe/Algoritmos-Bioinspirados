@@ -10,11 +10,21 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-# Columnas candidatas a entrada (parámetros fisicoquímicos, buena cobertura).
+# Columnas candidatas a entrada (parámetros fisicoquímicos).
 # PROHIBIDO: cualquier columna N_* como entrada (el N_TOT se deriva de
 # las especies de nitrógeno -> fuga de información).
-CANDIDATAS = ["SDT", "COT", "pH_CAMPO", "CONDUC_CAMPO",
-              "DBO_TOT", "DQO_TOT", "OD_mg/L", "OD_%"]
+# v2 (18 candidatas): umbral cobertura >= 0.30 y |corr con log1p(N_TOT)|
+# >= 0.15, calculados SOLO con train (semilla 42). La v1 usaba 8 variables
+# con cobertura >= 0.50 y |corr| >= 0.05. Las 3 señales nuevas más fuertes
+# son P_TOT (0.51), SAAM (0.49) y ORTO_PO4 (0.40). P_TOT y ORTO_PO4 son
+# fósforo, NO nitrógeno: no son fuga. En v2 salen pH_CAMPO (0.070) y
+# CONDUC_CAMPO (0.091) porque quedan bajo el umbral de correlación.
+# "Año" (|corr| 0.088) también queda fuera: es un índice temporal, no un
+# parámetro fisicoquímico.
+CANDIDATAS = ["P_TOT", "SAAM", "ORTO_PO4", "OD_%", "OD_mg/L", "COT_SOL",
+              "DBO_TOT", "COT", "DBO_SOL", "COLOR_VER", "TEMP_AGUA",
+              "TOX_V_30_UT", "SDT", "TEMP_AMB", "DQO_SOL", "DQO_TOT",
+              "TEMP_AGUA_SUP", "CN_TOT"]
 OBJETIVO = "N_TOT"
 
 
@@ -67,8 +77,10 @@ def preparar(ruta_csv, semilla=42, test_size=0.15, val_size=0.15):
                                          random_state=semilla)
 
     # Selección de entradas usando SOLO el train.
+    # v2: cobertura >= 0.30 y |corr| >= 0.15 (v1: 0.50 y 0.05).
     seleccionadas, info_sel = seleccionar_entradas(
-        X.iloc[idx_train], y_log[idx_train])
+        X.iloc[idx_train], y_log[idx_train],
+        cobertura_min=0.30, corr_min=0.15)
     if not seleccionadas:
         raise ValueError("Ninguna variable pasó el filtro de selección.")
 

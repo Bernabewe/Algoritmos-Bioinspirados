@@ -1,0 +1,133 @@
+{
+  "entradas": [
+    "P_TOT",
+    "SAAM",
+    "ORTO_PO4",
+    "OD_%",
+    "OD_mg/L",
+    "COT_SOL",
+    "DBO_TOT",
+    "COT",
+    "DBO_SOL",
+    "COLOR_VER",
+    "TEMP_AGUA",
+    "TOX_V_30_UT",
+    "SDT",
+    "TEMP_AMB",
+    "DQO_SOL",
+    "DQO_TOT",
+    "TEMP_AGUA_SUP",
+    "CN_TOT"
+  ],
+  "info_seleccion": [
+    {
+      "variable": "P_TOT",
+      "cobertura": 0.99,
+      "corr_logN": 0.5092,
+      "seleccionada": true
+    },
+    {
+      "variable": "SAAM",
+      "cobertura": 0.5561,
+      "corr_logN": 0.4901,
+      "seleccionada": true
+    },
+    {
+      "variable": "ORTO_PO4",
+      "cobertura": 0.8971,
+      "corr_logN": 0.4021,
+      "seleccionada": true
+    },
+    {
+      "variable": "OD_%",
+      "cobertura": 0.5519,
+      "corr_logN": -0.4015,
+      "seleccionada": true
+    },
+    {
+      "variable": "OD_mg/L",
+      "cobertura": 0.5556,
+      "corr_logN": -0.3641,
+      "seleccionada": true
+    },
+    {
+      "variable": "COT_SOL",
+      "cobertura": 0.8787,
+      "corr_logN": 0.3066,
+      "seleccionada": true
+    },
+    {
+      "variable": "DBO_TOT",
+      "cobertura": 0.6714,
+      "corr_logN": 0.3043,
+      "seleccionada": true
+    },
+    {
+      "variable": "COT",
+      "cobertura": 0.9735,
+      "corr_logN": 0.2998,
+      "seleccionada": true
+    },
+    {
+      "variable": "DBO_SOL",
+      "cobertura": 0.6536,
+      "corr_logN": 0.2844,
+      "seleccionada": true
+    },
+    {
+      "variable": "COLOR_VER",
+      "cobertura": 0.8887,
+      "corr_logN": 0.276,
+      "seleccionada": true
+    },
+    {
+      "variable": "TEMP_AGUA",
+      "cobertura": 0.6602,
+      "corr_logN": -0.2393,
+      "seleccionada": true
+    },
+    {
+      "variable": "TOX_V_30_UT",
+      "cobertura": 0.3504,
+      "corr_logN": 0.2163,
+      "seleccionada": true
+    },
+    {
+      "variable": "SDT",
+      "cobertura": 0.9912,
+      "corr_logN": -0.2163,
+      "seleccionada": true
+    },
+    {
+      "variable": "TEMP_AMB",
+      "cobertura": 0.9858,
+      "corr_logN": -0.2132,
+      "seleccionada": true
+    },
+    {
+      "variable": "DQO_SOL",
+      "cobertura": 0.6458,
+      "corr_logN": 0.1958,
+      "seleccionada": true
+    },
+    {
+      "variable": "DQO_TOT",
+      "cobertura": 0.6653,
+      "corr_logN": 0.1916,
+      "seleccionada": true
+    },
+    {
+      "variable": "TEMP_AGUA_SUP",
+      "cobertura": 0.3153,
+      "corr_logN": -0.1636,
+      "seleccionada": true
+    },
+    {
+      "variable": "CN_TOT",
+      "cobertura": 0.4802,
+      "corr_logN": 0.1626,
+      "seleccionada": true
+    }
+  ],
+  "n_total_filas_con_objetivo": 121582
+}

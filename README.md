@@ -29,10 +29,11 @@ cada persona que clone el repo debe poner sus propios archivos ahí.
 
 ```bash
 # Entorno (ya creado en venv/)
-./venv/bin/python main.py                 # corrida completa (GA + PSO)
+./venv/bin/python main.py                 # corrida v2 (GA + ACO, 18 entradas)
 ./venv/bin/python main.py --rapido        # prueba de humo (presupuestos mínimos)
 ./venv/bin/python main.py --ciclo1 gwo --ciclo2 woa   # cambiar algoritmos
 ./venv/bin/python main.py --sin-comparacion            # saltar la comparativa
+./venv/bin/python main.py --resultados results_v2      # escribir en otro directorio
 ```
 
 Algoritmos disponibles en **ambos** ciclos: `pso` (partículas), `aco`
@@ -42,7 +43,22 @@ Algoritmos disponibles en **ambos** ciclos: `pso` (partículas), `aco`
 Resultados en `results/`: `metrics.json`, `arquitectura_final.json`,
 `seleccion_variables.json`, `convergencia_ciclo1.png`,
 `convergencia_ciclo2.png`, `comparacion_ciclo2.png`,
-`real_vs_predicho.png`.
+`real_vs_predicho.png`. Con `--resultados DIR` se escriben en `DIR/`.
+
+## Dos corridas: v1 (legacy) y v2
+
+- **v1 (legacy)**: 8 entradas, GA + PSO, 40 arquitecturas. Resultados en
+  `results/` (copia intacta en `results_legacy/`). Test: MAE 4.04,
+  RMSE 16.19, R² 0.229, **R² log 0.451**; baseline Adam R² log 0.586.
+- **v2 (actual)**: 18 entradas (cobertura >= 0.30, |corr| >= 0.15, solo
+  train), GA + ACO, **50 arquitecturas** (se planeó 100, se bajó a 50 por
+  el plazo de la defensa del 10 dic 11:00). Resultados en `results_v2/`.
+  Test: MAE 3.57, RMSE 15.74, R² 0.271, **R² log 0.551**; baseline Adam
+  R² log 0.691. La comparación completa está en `COMPARACION_V1_V2.md`.
+
+Para reproducir la v1 con el código actual habría que volver a los umbrales
+v1 (cobertura >= 0.50, |corr| >= 0.05, 8 variables) y correr con
+`--ciclo2 pso`; sus resultados ya están guardados en `results_legacy/`.
 
 ## Archivos
 

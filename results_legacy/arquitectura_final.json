@@ -1,0 +1,14 @@
+{
+  "n_entradas": 8,
+  "capas": [
+    48,
+    8
+  ],
+  "activacion": "sigmoid",
+  "dropout": 0.0,
+  "normalizacion": true,
+  "l1": 0.0,
+  "l2": 0.01,
+  "usar_sesgos": true,
+  "activacion_salida": "lineal"
+}
